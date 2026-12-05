@@ -82,7 +82,24 @@ En iOS, Safari y la PWA instalada no comparten los permisos de cámara ni de ubi
 
 ## Base de datos (IndexedDB)
 
-Pendiente de documentar al integrar el módulo de persistencia.
+La aplicación guarda sus datos en la base `techfix-db` (versión 1), con cuatro *object stores*:
+
+| Store | Llave | Índices | Contenido |
+| --- | --- | --- | --- |
+| `catalogo_servicios` | `codigoServicio` | ninguno | Copia local del catálogo de tarifas |
+| `clientes_frecuentes` | `idCliente` | ninguno | Clientes sembrados desde `api/clientes.json` |
+| `outbox_ordenes` | `folioOrden` | `por_estatus_sync`, `por_serie` | Órdenes de servicio (bandeja de salida) |
+| `bitacora_taller` | `id` autoincremental | `por_serie`, `por_folio` | Eventos de recepción, cambios de estatus y entregas |
+
+**Wrapper promisificado.** `db-helper.js` envuelve cada operación de IndexedDB en `new Promise`. Las escrituras (`add`, `put`, `delete`) se resuelven en `tx.oncomplete` y no en `req.onsuccess`, porque solo `oncomplete` garantiza que la transacción ya se confirmó en disco. El mismo archivo se carga en el Service Worker con `importScripts`, por eso no usa el DOM.
+
+**Patrón Outbox.** Al guardar una recepción, la orden se escribe primero en `outbox_ordenes` con `estatusSync: 'pendiente'` y después se intenta el `POST`. Si el servidor responde, la orden no se borra: solo cambia a `sincronizado`. Si no hay red, se queda en `pendiente` y se registra la etiqueta de sincronización para reenviarla después. El cuerpo del envío se arma con `prepararPayloadOrden`, que quita las fotos y agrega `totalFotos`, de modo que las imágenes nunca salen del dispositivo.
+
+**Bloqueo de datos sincronizados (RN-07).** `actualizarOrden` aplica una lista blanca cuando la orden ya está sincronizada: solo permite cambiar estatus, prueba funcional, pagos, fecha de entrega e historial. Cualquier otro campo (equipo, fotos, cliente, ubicación) se ignora y se avisa en consola.
+
+**Versionamiento.** Los stores e índices solo se pueden crear en `onupgradeneeded`, que se ejecuta cuando la base no existe o cuando sube `DB_VERSION`. Para agregar un store nuevo hay que subir la versión.
+
+**Purga.** El botón "Purgar sincronizadas" borra con `Promise.all` las órdenes que ya están en el servidor, usando el índice `por_estatus_sync`.
 
 ## Estrategias de caché (Service Worker)
 
