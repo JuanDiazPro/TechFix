@@ -1,0 +1,5 @@
+[
+  { "folioOrden": "TF-0001", "numeroSerie": "SN-DEMO-001", "tipoEquipo": "computo", "marca": "Lenovo", "modelo": "ThinkPad E14", "fallaReportada": "No enciende", "diasAtras": 10, "costoTotal": 1250, "estatusReparacion": "entregado" },
+  { "folioOrden": "TF-0002", "numeroSerie": "SN-DEMO-002", "tipoEquipo": "telefonia", "marca": "Samsung", "modelo": "Galaxy A32", "fallaReportada": "Pantalla estrellada", "diasAtras": 45, "costoTotal": 1900, "estatusReparacion": "entregado" },
+  { "folioOrden": "TF-0003", "numeroSerie": "SN-DEMO-003", "tipoEquipo": "linea_blanca", "marca": "Mabe", "modelo": "LMA7112", "fallaReportada": "No centrifuga", "diasAtras": 5, "costoTotal": 600, "estatusReparacion": "entregado" }
+]

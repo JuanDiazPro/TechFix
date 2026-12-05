@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f172a">
+  <title>TechFix Campo</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="marca">
+      <h1>TechFix Campo</h1>
+      <small>Recepción y trazabilidad</small>
+    </div>
+    <div class="acciones-topbar">
+      <span id="badge-red" class="badge online">En línea</span>
+      <button type="button" id="btn-instalar" hidden>Instalar app</button>
+    </div>
+  </header>
+
+  <div id="instrucciones-ios" class="aviso" hidden>
+    <p>Para instalar en iPhone: toca el botón <strong>Compartir</strong> y elige <strong>Agregar a inicio</strong>.</p>
+    <button type="button" id="btn-cerrar-ios">Entendido</button>
+  </div>
+
+  <nav class="tabs" id="tabs">
+    <button type="button" class="tab activo" data-vista="vista-recepcion">Recepción</button>
+    <button type="button" class="tab" data-vista="vista-ordenes">Órdenes</button>
+    <button type="button" class="tab" data-vista="vista-panel">Panel</button>
+  </nav>
+
+  <main>
+
+    <section id="vista-recepcion" class="vista activa">
+      <form id="form-recepcion" novalidate>
+
+        <fieldset class="tarjeta">
+          <legend>Cliente y técnico</legend>
+
+          <label for="id-cliente">Cliente</label>
+          <select id="id-cliente" required></select>
+          <p id="datos-cliente" class="texto-suave"></p>
+
+          <label for="id-tecnico">Técnico asignado</label>
+          <select id="id-tecnico" required></select>
+
+          <label class="check">
+            <input type="checkbox" id="es-domicilio">
+            Recepción a domicilio
+          </label>
+        </fieldset>
+
+        <fieldset class="tarjeta">
+          <legend>Equipo</legend>
+
+          <label for="numero-serie">Número de serie</label>
+          <input type="text" id="numero-serie" required placeholder="SN-0001">
+
+          <p id="aviso-garantia" class="aviso" hidden></p>
+          <input type="hidden" id="es-garantia" value="false">
+
+          <label for="tipo-equipo">Tipo de equipo</label>
+          <select id="tipo-equipo" required>
+            <option value="">Selecciona</option>
+            <option value="computo">Cómputo</option>
+            <option value="telefonia">Telefonía</option>
+            <option value="linea_blanca">Línea blanca</option>
+          </select>
+
+          <label for="marca">Marca</label>
+          <input type="text" id="marca" required>
+
+          <label for="modelo">Modelo</label>
+          <input type="text" id="modelo" required>
+
+          <label for="falla-reportada">Falla reportada</label>
+          <textarea id="falla-reportada" required></textarea>
+
+          <label for="condicion-estetica">Condición estética</label>
+          <select id="condicion-estetica" required>
+            <option value="">Selecciona</option>
+            <option value="sin_danos">Sin daños</option>
+            <option value="rayones">Rayones</option>
+            <option value="golpes">Golpes</option>
+            <option value="pantalla_danada">Pantalla dañada</option>
+            <option value="piezas_faltantes">Piezas faltantes</option>
+          </select>
+
+          <p class="etiqueta-grupo">Accesorios recibidos</p>
+          <div class="grupo-checks" id="grupo-accesorios">
+            <label class="check"><input type="checkbox" name="accesorios" value="cargador"> Cargador</label>
+            <label class="check"><input type="checkbox" name="accesorios" value="cable"> Cable</label>
+            <label class="check"><input type="checkbox" name="accesorios" value="funda"> Funda</label>
+            <label class="check"><input type="checkbox" name="accesorios" value="base"> Base</label>
+            <label class="check"><input type="checkbox" name="accesorios" value="otro"> Otro</label>
+          </div>
+        </fieldset>
+
+        <fieldset class="tarjeta">
+          <legend>Evidencia fotográfica</legend>
+          <p class="texto-suave">Se necesitan entre 1 y 3 fotos del equipo para dejar constancia del estado en que se recibe.</p>
+
+          <button type="button" id="btn-preparar-camara">Agregar foto</button>
+
+          <div id="aviso-camara" class="aviso" hidden>
+            <p>La cámara se usa solo para tomar la evidencia del equipo. Las fotos se guardan en este dispositivo y no se envían a internet.</p>
+            <button type="button" id="btn-confirmar-camara">Encender cámara</button>
+            <button type="button" id="btn-cancelar-camara">Cancelar</button>
+          </div>
+
+          <div id="panel-camara" hidden>
+            <video id="visor-camara" autoplay playsinline muted></video>
+            <div class="fila-botones">
+              <button type="button" id="btn-capturar-foto">Capturar</button>
+              <button type="button" id="btn-alternar-camara">Cambiar cámara</button>
+              <button type="button" id="btn-apagar-camara">Apagar</button>
+            </div>
+          </div>
+
+          <canvas id="canvas-foto" hidden></canvas>
+          <p id="mensaje-camara" class="mensaje"></p>
+          <div id="galeria-fotos" class="galeria"></div>
+          <p id="contador-fotos" class="texto-suave">0 de 3 fotos</p>
+          <input type="hidden" id="fotos-evidencia" value="[]">
+        </fieldset>
+
+        <fieldset class="tarjeta" id="bloque-domicilio" hidden>
+          <legend>Visita a domicilio</legend>
+
+          <button type="button" id="btn-preparar-geo">Registrar mi ubicación</button>
+
+          <div id="aviso-geo" class="aviso" hidden>
+            <p>Usamos tu ubicación para comprobar que la visita se realizó en el domicilio del cliente. Solo se guardan las coordenadas de esta recepción.</p>
+            <button type="button" id="btn-confirmar-geo">Compartir ubicación</button>
+            <button type="button" id="btn-saltar-geo">Capturar referencia manual</button>
+          </div>
+
+          <p id="resultado-geo" class="texto-suave"></p>
+
+          <div id="panel-geo-manual" hidden>
+            <label for="geo-referencia">Calle y colonia de referencia</label>
+            <input type="text" id="geo-referencia" placeholder="Calle, número, colonia">
+          </div>
+
+          <div id="alerta-ubicacion" class="aviso-error" hidden>
+            <p>La ubicación registrada está a más de 200 metros del domicilio del cliente.</p>
+            <label for="geo-nota">Nota aclaratoria (obligatoria)</label>
+            <textarea id="geo-nota"></textarea>
+          </div>
+
+          <input type="hidden" id="geo-lat" value="">
+          <input type="hidden" id="geo-lng" value="">
+          <input type="hidden" id="geo-precision" value="">
+          <input type="hidden" id="geo-metodo" value="">
+          <input type="hidden" id="geo-alerta" value="false">
+        </fieldset>
+
+        <fieldset class="tarjeta">
+          <legend>Servicios y refacciones</legend>
+
+          <div id="lista-servicios" class="lista-servicios"></div>
+
+          <div class="resumen">
+            <p>Mano de obra: <span id="total-mano-obra-texto">$0.00</span></p>
+            <p>Refacciones: <span id="total-refacciones-texto">$0.00</span></p>
+            <p class="total">Total: <span id="total-costo-texto">$0.00</span></p>
+          </div>
+
+          <div id="campo-anticipo" hidden>
+            <label for="anticipo-pagado">Anticipo recibido</label>
+            <input type="number" id="anticipo-pagado" min="0" step="0.01" value="0">
+            <p id="mensaje-anticipo" class="texto-suave"></p>
+          </div>
+
+          <p>Saldo pendiente: <span id="saldo-pendiente-texto">$0.00</span></p>
+
+          <input type="hidden" id="costo-total" value="0">
+          <input type="hidden" id="saldo-pendiente-valor" value="0">
+        </fieldset>
+
+        <p id="mensaje-formulario" class="mensaje" role="alert"></p>
+        <button type="submit" id="btn-guardar-orden" class="btn-principal">Guardar orden de servicio</button>
+
+      </form>
+    </section>
+
+    <section id="vista-ordenes" class="vista">
+      <div class="barra-seccion">
+        <h2>Órdenes registradas</h2>
+        <button type="button" id="btn-purgar">Purgar sincronizadas</button>
+      </div>
+      <p id="mensaje-ordenes" class="mensaje" role="alert"></p>
+      <ul id="lista-ordenes" class="lista-ordenes"></ul>
+    </section>
+
+    <section id="vista-panel" class="vista">
+      <div class="barra-seccion">
+        <h2>Panel de taller</h2>
+        <button type="button" id="btn-actualizar-panel">Actualizar</button>
+      </div>
+      <p id="mensaje-panel" class="mensaje" role="alert"></p>
+      <div id="panel-metricas" class="metricas"></div>
+      <h3>Fallas más frecuentes</h3>
+      <ul id="lista-fallas" class="lista-fallas"></ul>
+    </section>
+
+  </main>
+
+  <script src="./db-helper.js"></script>
+  <script src="./camera-helper.js"></script>
+  <script src="./geo-helper.js"></script>
+  <script src="./cotizador.js"></script>
+  <script src="./sync.js"></script>
+  <script src="./recepcion.js"></script>
+  <script src="./panel.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

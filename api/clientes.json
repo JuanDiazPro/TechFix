@@ -1,0 +1,6 @@
+[
+  { "idCliente": 1, "nombreCompleto": "María López", "telefono": "5512345678", "direccion": "Av. Juárez 123, Col. Centro", "latitudDomicilio": 19.4326, "longitudDomicilio": -99.1332, "clienteFrecuente": true },
+  { "idCliente": 2, "nombreCompleto": "Jorge Hernández", "telefono": "5598765432", "direccion": "Calle 5 de Mayo 45, Col. Roma", "latitudDomicilio": 19.4167, "longitudDomicilio": -99.1600, "clienteFrecuente": false },
+  { "idCliente": 3, "nombreCompleto": "Taller El Roble", "telefono": "5555551234", "direccion": "Av. Insurgentes 900, Col. Del Valle", "latitudDomicilio": 19.3800, "longitudDomicilio": -99.1700, "clienteFrecuente": true },
+  { "idCliente": 4, "nombreCompleto": "Rosa Martínez", "telefono": "5544332211", "direccion": "Cerrada de los Pinos 8, Col. Narvarte", "latitudDomicilio": 19.3900, "longitudDomicilio": -99.1500, "clienteFrecuente": false }
+]

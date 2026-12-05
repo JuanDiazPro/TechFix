@@ -1,0 +1,8 @@
+[
+  { "codigoServicio": "CS-01", "descripcion": "Diagnóstico de equipo de cómputo", "costoManoObra": 250, "costoRefaccionBase": 0, "tiempoEstimadoHoras": 1, "aplicaGarantia": true },
+  { "codigoServicio": "CS-02", "descripcion": "Cambio de disco SSD 480 GB", "costoManoObra": 350, "costoRefaccionBase": 900, "tiempoEstimadoHoras": 2, "aplicaGarantia": true },
+  { "codigoServicio": "CS-03", "descripcion": "Cambio de pantalla de celular", "costoManoObra": 400, "costoRefaccionBase": 1500, "tiempoEstimadoHoras": 3, "aplicaGarantia": false },
+  { "codigoServicio": "CS-04", "descripcion": "Reparación de tarjeta de carga", "costoManoObra": 300, "costoRefaccionBase": 250, "tiempoEstimadoHoras": 2, "aplicaGarantia": true },
+  { "codigoServicio": "CS-05", "descripcion": "Mantenimiento de lavadora", "costoManoObra": 450, "costoRefaccionBase": 150, "tiempoEstimadoHoras": 2, "aplicaGarantia": true },
+  { "codigoServicio": "CS-06", "descripcion": "Cambio de bomba de refrigerador", "costoManoObra": 500, "costoRefaccionBase": 700, "tiempoEstimadoHoras": 3, "aplicaGarantia": true }
+]

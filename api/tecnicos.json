@@ -1,0 +1,6 @@
+[
+  { "idTecnico": "T01", "nombre": "Luis Ramírez", "especialidad": "computo", "activo": true },
+  { "idTecnico": "T02", "nombre": "Ana Torres", "especialidad": "telefonia", "activo": true },
+  { "idTecnico": "T03", "nombre": "Carlos Méndez", "especialidad": "linea_blanca", "activo": true },
+  { "idTecnico": "T04", "nombre": "Sofía Castro", "especialidad": "computo", "activo": false }
+]
