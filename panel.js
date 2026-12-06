@@ -1,6 +1,7 @@
 // panel.js - Panel de taller (Parte 4)
 
 const MS_DIA_PANEL = 24 * 60 * 60 * 1000;
+const ORDEN_ESTATUS_PANEL = ['recibido', 'diagnostico', 'reparado', 'entregado'];
 
 function mostrarMensajeTaller(id, texto, esError) {
   const elemento = document.getElementById(id);
@@ -101,15 +102,145 @@ function importarHistorial() {
 }
 
 function cambiarEstatusOrden(folioOrden, nuevoEstatus) {
-  return Promise.resolve();
+  return obtenerPorId('outbox_ordenes', folioOrden)
+    .then((orden) => {
+      if (!orden) {
+        mostrarMensajeTaller('mensaje-ordenes', 'No existe la orden ' + folioOrden + '.', true);
+        return null;
+      }
+
+      const indiceActual = ORDEN_ESTATUS_PANEL.indexOf(orden.estatusReparacion);
+      const indiceNuevo = ORDEN_ESTATUS_PANEL.indexOf(nuevoEstatus);
+
+      if (indiceNuevo !== indiceActual + 1) {
+        mostrarMensajeTaller('mensaje-ordenes',
+          'No se puede pasar de ' + orden.estatusReparacion + ' a ' + nuevoEstatus + '.', true);
+        return null;
+      }
+
+      if (nuevoEstatus === 'entregado') {
+        const faltantes = [];
+        if (Number(orden.saldoPendiente) > 0) {
+          faltantes.push('liquidar el saldo pendiente');
+        }
+        if (orden.pruebaFuncional !== true) {
+          faltantes.push('registrar la prueba funcional');
+        }
+        if (faltantes.length > 0) {
+          mostrarMensajeTaller('mensaje-ordenes',
+            'Antes de entregar falta ' + faltantes.join(' y ') + '.', true);
+          return null;
+        }
+      }
+
+      const ahora = Date.now();
+      const historial = Array.isArray(orden.historialEstatus) ? orden.historialEstatus.slice() : [];
+      historial.push({ estatus: nuevoEstatus, fecha: ahora });
+
+      const cambios = {
+        estatusReparacion: nuevoEstatus,
+        estatusSync: 'pendiente',
+        historialEstatus: historial
+      };
+      if (nuevoEstatus === 'entregado') {
+        cambios.fechaEntrega = ahora;
+      }
+
+      return actualizarOrden(folioOrden, cambios)
+        .then((actualizada) => guardarRegistro('bitacora_taller', {
+          folioOrden: folioOrden,
+          numeroSerie: actualizada.equipo.numeroSerie,
+          tipoEvento: nuevoEstatus === 'entregado' ? 'entrega' : 'cambio_estatus',
+          estatusReparacion: nuevoEstatus,
+          fecha: ahora,
+          nota: ''
+        }))
+        .then(() => registrarSyncOrdenes())
+        .then(() => {
+          mostrarMensajeTaller('mensaje-ordenes',
+            'Orden ' + folioOrden + ' actualizada a ' + nuevoEstatus + '.', false);
+          return Promise.all([renderizarOrdenes(), renderizarPanel()]);
+        });
+    })
+    .catch((error) => {
+      console.error('[TechFix] No se pudo cambiar el estatus:', error);
+      mostrarMensajeTaller('mensaje-ordenes', 'No se pudo actualizar la orden.', true);
+    });
 }
 
 function registrarPruebaFuncional(folioOrden) {
-  return Promise.resolve();
+  return obtenerPorId('outbox_ordenes', folioOrden)
+    .then((orden) => {
+      if (!orden) {
+        mostrarMensajeTaller('mensaje-ordenes', 'No existe la orden ' + folioOrden + '.', true);
+        return null;
+      }
+
+      const nuevoValor = !orden.pruebaFuncional;
+
+      return actualizarOrden(folioOrden, { pruebaFuncional: nuevoValor })
+        .then(() => {
+          mostrarMensajeTaller('mensaje-ordenes',
+            'Prueba funcional ' + (nuevoValor ? 'registrada' : 'retirada') + ' en ' + folioOrden + '.', false);
+          return Promise.all([renderizarOrdenes(), renderizarPanel()]);
+        });
+    })
+    .catch((error) => {
+      console.error('[TechFix] No se pudo registrar la prueba funcional:', error);
+      mostrarMensajeTaller('mensaje-ordenes', 'No se pudo actualizar la prueba funcional.', true);
+    });
 }
 
 function liquidarOrden(folioOrden) {
-  return Promise.resolve();
+  return obtenerPorId('outbox_ordenes', folioOrden)
+    .then((orden) => {
+      if (!orden) {
+        mostrarMensajeTaller('mensaje-ordenes', 'No existe la orden ' + folioOrden + '.', true);
+        return null;
+      }
+
+      return actualizarOrden(folioOrden, {
+        anticipoPagado: orden.costoTotal,
+        saldoPendiente: 0
+      })
+        .then(() => {
+          mostrarMensajeTaller('mensaje-ordenes', 'Orden ' + folioOrden + ' liquidada.', false);
+          return Promise.all([renderizarOrdenes(), renderizarPanel()]);
+        });
+    })
+    .catch((error) => {
+      console.error('[TechFix] No se pudo liquidar la orden:', error);
+      mostrarMensajeTaller('mensaje-ordenes', 'No se pudo liquidar la orden.', true);
+    });
+}
+
+function manejarAccionOrden(evento) {
+  const boton = evento.target.closest('button[data-accion]');
+  if (!boton) {
+    return;
+  }
+
+  const orden = boton.closest('.orden');
+  if (!orden) {
+    return;
+  }
+
+  const folio = orden.dataset.folio;
+  const accion = boton.dataset.accion;
+
+  if (accion === 'prueba') {
+    registrarPruebaFuncional(folio);
+    return;
+  }
+
+  if (accion === 'liquidar') {
+    liquidarOrden(folio);
+    return;
+  }
+
+  if (accion === 'diagnostico' || accion === 'reparado' || accion === 'entregado') {
+    cambiarEstatusOrden(folio, accion);
+  }
 }
 
 function renderizarPanel() {}
@@ -117,6 +248,11 @@ function renderizarPanel() {}
 document.addEventListener('DOMContentLoaded', () => {
   if (!document.getElementById('panel-metricas')) {
     return;
+  }
+
+  const lista = document.getElementById('lista-ordenes');
+  if (lista) {
+    lista.addEventListener('click', manejarAccionOrden);
   }
 
   importarHistorial().then(() => {
