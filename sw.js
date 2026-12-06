@@ -229,4 +229,46 @@ self.addEventListener('fetch', (event) => {
 });
 
 // --- INICIO BLOQUE PARTE 3: sincronización en segundo plano ---
+
+function notificarClientesSincronizacion(){
+  return self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    .then((clientes) => {
+      clientes.forEach((cliente) => {
+        cliente.postMessage({ tipo: 'ORDENES_SINCRONIZADAS', timestamp: Date.now() });
+      });
+    });
+}
+
+function sincronizarOrdenesSW(){
+  return obtenerTodos('outbox_ordenes')
+    .then((ordenes) => {
+      const pendientes = ordenes.filter((item) => item.estatusSync === 'pendiente');
+      if (pendientes.length === 0) return;
+
+      const envios = pendientes.map((orden) => {
+        return fetch(API_ORDENES_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(prepararPayloadOrden(orden))
+        })
+          .then((respuesta) => {
+            if (!respuesta.ok) throw new Error('HTTP ' + respuesta.status);
+            return actualizarOrden(orden.folioOrden, { estatusSync: 'sincronizado' });
+          });
+      });
+
+      return Promise.all(envios).then(notificarClientesSincronizacion);
+    });
+}
+
+self.addEventListener('sync', (event) => {
+  if (event.tag !== 'techfix-sync-ordenes') return;
+  event.waitUntil(
+    sincronizarOrdenesSW().catch((error) => {
+      console.error('[SW] Falló la sincronización, el navegador reintentará:', error);
+      throw error;
+    })
+  );
+});
+
 // --- FIN BLOQUE PARTE 3 ---
