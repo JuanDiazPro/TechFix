@@ -5,6 +5,9 @@ const formatoMonedaCotizador = new Intl.NumberFormat('es-MX', {
   currency: 'MXN'
 });
 
+const DIAS_GARANTIA_COTIZADOR = 30;
+const MS_DIA_COTIZADOR = 24 * 60 * 60 * 1000;
+
 function pintarServicios(servicios) {
   const contenedor = document.getElementById('lista-servicios');
   if (!contenedor) {
@@ -150,8 +153,61 @@ function calcularTotales() {
   escribirTextoCotizador('saldo-pendiente-texto', formatoMonedaCotizador.format(saldo));
 }
 
+function ocultarAvisoGarantia() {
+  const aviso = document.getElementById('aviso-garantia');
+  if (aviso) {
+    aviso.hidden = true;
+    aviso.textContent = '';
+  }
+}
+
 function detectarGarantia(numeroSerie) {
-  return Promise.resolve({ esGarantia: false, folioPrevio: null, dias: 0 });
+  const serie = String(numeroSerie || '').trim();
+
+  if (serie === '') {
+    escribirValorCotizador('es-garantia', 'false');
+    ocultarAvisoGarantia();
+    calcularTotales();
+    return Promise.resolve({ esGarantia: false, folioPrevio: null, dias: 0 });
+  }
+
+  return obtenerPorIndice('bitacora_taller', 'por_serie', serie)
+    .then((registros) => {
+      const hoy = Date.now();
+      const candidatos = registros
+        .filter((registro) => registro.estatusReparacion === 'entregado')
+        .filter((registro) => hoy - registro.fecha < DIAS_GARANTIA_COTIZADOR * MS_DIA_COTIZADOR)
+        .sort((a, b) => b.fecha - a.fecha);
+
+      if (candidatos.length === 0) {
+        escribirValorCotizador('es-garantia', 'false');
+        ocultarAvisoGarantia();
+        calcularTotales();
+        return { esGarantia: false, folioPrevio: null, dias: 0 };
+      }
+
+      const reciente = candidatos[0];
+      const dias = Math.floor((hoy - reciente.fecha) / MS_DIA_COTIZADOR);
+      escribirValorCotizador('es-garantia', 'true');
+
+      const aviso = document.getElementById('aviso-garantia');
+      if (aviso) {
+        aviso.textContent = 'Garantía vigente: el folio ' + reciente.folioOrden +
+          ' se entregó hace ' + dias + (dias === 1 ? ' día' : ' días') +
+          '. La mano de obra no se cobra.';
+        aviso.hidden = false;
+      }
+
+      calcularTotales();
+      return { esGarantia: true, folioPrevio: reciente.folioOrden, dias: dias };
+    })
+    .catch((error) => {
+      console.warn('[TechFix] No se pudo consultar la garantía:', error.message);
+      escribirValorCotizador('es-garantia', 'false');
+      ocultarAvisoGarantia();
+      calcularTotales();
+      return { esGarantia: false, folioPrevio: null, dias: 0 };
+    });
 }
 
 function reiniciarCotizador() {
@@ -198,6 +254,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const anticipo = document.getElementById('anticipo-pagado');
   if (anticipo) {
     anticipo.addEventListener('change', calcularTotales);
+  }
+
+  const serie = document.getElementById('numero-serie');
+  if (serie) {
+    serie.addEventListener('change', () => detectarGarantia(serie.value));
   }
 
   cargarCatalogo().then(calcularTotales);
