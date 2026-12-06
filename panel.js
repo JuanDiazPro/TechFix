@@ -243,7 +243,113 @@ function manejarAccionOrden(evento) {
   }
 }
 
-function renderizarPanel() {}
+function calcularPromedioAtencion(ordenes) {
+  const entregadas = ordenes.filter((orden) =>
+    orden.estatusReparacion === 'entregado' &&
+    typeof orden.fechaEntrega === 'number' &&
+    typeof orden.fechaRecepcion === 'number'
+  );
+
+  if (entregadas.length === 0) {
+    return 0;
+  }
+
+  const sumaMs = entregadas.reduce(
+    (suma, orden) => suma + (orden.fechaEntrega - orden.fechaRecepcion),
+    0
+  );
+
+  return sumaMs / entregadas.length / 3600000;
+}
+
+function pintarMetricas(ordenes) {
+  const contenedor = document.getElementById('panel-metricas');
+  if (!contenedor) {
+    return;
+  }
+
+  const pendientes = ordenes.filter((orden) => orden.estatusSync === 'pendiente').length;
+  const garantias = ordenes.filter((orden) => orden.esGarantia === true).length;
+  const promedio = calcularPromedioAtencion(ordenes);
+
+  const metricas = [
+    { valor: String(ordenes.length), etiqueta: 'Órdenes totales' },
+    { valor: String(pendientes), etiqueta: 'Pendientes de sincronizar' },
+    { valor: String(garantias), etiqueta: 'En garantía' },
+    { valor: promedio.toFixed(1) + ' h', etiqueta: 'Promedio de atención' }
+  ];
+
+  contenedor.innerHTML = '';
+
+  metricas.forEach((metrica) => {
+    const bloque = document.createElement('div');
+    bloque.className = 'metrica';
+
+    const valor = document.createElement('span');
+    valor.className = 'metrica-valor';
+    valor.textContent = metrica.valor;
+
+    const etiqueta = document.createElement('span');
+    etiqueta.className = 'metrica-etiqueta';
+    etiqueta.textContent = metrica.etiqueta;
+
+    bloque.append(valor, etiqueta);
+    contenedor.appendChild(bloque);
+  });
+}
+
+function pintarFallas(ordenes) {
+  const lista = document.getElementById('lista-fallas');
+  if (!lista) {
+    return;
+  }
+
+  const conteo = {};
+  ordenes.forEach((orden) => {
+    const falla = ((orden.equipo && orden.equipo.fallaReportada) || '').trim().toLowerCase();
+    if (falla === '') {
+      return;
+    }
+    conteo[falla] = (conteo[falla] || 0) + 1;
+  });
+
+  const fallas = Object.keys(conteo)
+    .map((falla) => ({ falla: falla, total: conteo[falla] }))
+    .sort((a, b) => b.total - a.total || a.falla.localeCompare(b.falla))
+    .slice(0, 5);
+
+  lista.innerHTML = '';
+
+  if (fallas.length === 0) {
+    const vacio = document.createElement('li');
+    vacio.className = 'texto-suave';
+    vacio.textContent = 'Sin fallas registradas.';
+    lista.appendChild(vacio);
+    return;
+  }
+
+  fallas.forEach((item) => {
+    const li = document.createElement('li');
+    li.textContent = item.falla + ' — ' + item.total;
+    lista.appendChild(li);
+  });
+}
+
+function renderizarPanel() {
+  if (!document.getElementById('panel-metricas')) {
+    return Promise.resolve();
+  }
+
+  return obtenerTodos('outbox_ordenes')
+    .then((ordenes) => {
+      pintarMetricas(ordenes);
+      pintarFallas(ordenes);
+    })
+    .catch((error) => {
+      console.error('[TechFix] No se pudo calcular el panel:', error);
+      mostrarMensajeTaller('mensaje-panel', 'No se pudieron calcular las métricas.', true);
+    });
+}
 
 document.addEventListener('DOMContentLoaded', () => {
   if (!document.getElementById('panel-metricas')) {
@@ -253,6 +359,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const lista = document.getElementById('lista-ordenes');
   if (lista) {
     lista.addEventListener('click', manejarAccionOrden);
+  }
+
+  const botonActualizar = document.getElementById('btn-actualizar-panel');
+  if (botonActualizar) {
+    botonActualizar.addEventListener('click', renderizarPanel);
   }
 
   importarHistorial().then(() => {
