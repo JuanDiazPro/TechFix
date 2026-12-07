@@ -50,29 +50,45 @@ function mostrarDatosCliente() {
     : '';
 }
 
-function cargarClientes() {
+function sincronizarClientes(clientes) {
   return obtenerTodos('clientes_frecuentes')
     .then((guardados) => {
-      if (guardados.length > 0) {
-        return guardados;
-      }
+      const idsNuevos = clientes.map((cliente) => cliente.idCliente);
+      const sobrantes = guardados.filter((cliente) => idsNuevos.indexOf(cliente.idCliente) === -1);
 
-      return fetch('./api/clientes.json')
-        .then((respuesta) => {
-          if (!respuesta.ok) {
-            throw new Error('Respuesta ' + respuesta.status);
-          }
-          return respuesta.json();
-        })
-        .then((clientes) => {
-          if (!Array.isArray(clientes)) {
-            throw new Error('Formato de clientes inválido');
-          }
-          return Promise.all(clientes.map((c) => guardarRegistro('clientes_frecuentes', c)))
-            .then(() => clientes);
-        });
+      return Promise.all(
+        sobrantes.map((cliente) => eliminarRegistro('clientes_frecuentes', cliente.idCliente))
+      ).then(() => Promise.all(
+        clientes.map((cliente) => actualizarRegistro('clientes_frecuentes', cliente))
+      ));
+    });
+}
+
+function cargarClientes() {
+  // La lista se refresca desde la API en cada arranque con red, para que los
+  // cambios del catálogo lleguen también a los dispositivos que ya tenían datos.
+  return fetch('./api/clientes.json')
+    .then((respuesta) => {
+      if (!respuesta.ok) {
+        throw new Error('Respuesta ' + respuesta.status);
+      }
+      return respuesta.json();
     })
     .then((clientes) => {
+      if (!Array.isArray(clientes) || clientes.length === 0) {
+        throw new Error('Formato de clientes inválido');
+      }
+      return sincronizarClientes(clientes).then(() => clientes);
+    })
+    .catch((error) => {
+      console.warn('[TechFix] Sin red para clientes, se usa la copia local:', error.message);
+      return obtenerTodos('clientes_frecuentes');
+    })
+    .then((clientes) => {
+      if (!Array.isArray(clientes) || clientes.length === 0) {
+        mostrarMensaje('mensaje-formulario', 'No se pudo cargar la lista de clientes.', true);
+        return;
+      }
       clientesCache = clientes;
       pintarClientes(clientes);
     })

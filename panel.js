@@ -20,7 +20,7 @@ function crearOrdenHistorial(registro) {
 
   return {
     folioOrden: registro.folioOrden,
-    idCliente: 3,
+    idCliente: 1,
     idTecnicoAsignado: 'T01',
     fechaRecepcion: fechaRecepcion,
     esDomicilio: false,
