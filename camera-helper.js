@@ -212,10 +212,6 @@ function capturarFoto() {
   });
 }
 
-function obtenerFotosEvidencia() {
-  return fotosEvidencia.map((foto) => foto.base64);
-}
-
 function limpiarEvidencia() {
   detenerCamaraActiva();
   fotosEvidencia = [];

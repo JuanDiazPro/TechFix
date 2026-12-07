@@ -59,7 +59,7 @@ Para revisar el estado:
 1. Herramientas de desarrollo, pestaña **Application**.
 2. **Manifest**: debe mostrar los dos iconos y el modo `standalone`, sin advertencias.
 3. **Service Workers**: debe aparecer `sw.js` activo.
-4. **Cache Storage**: debe existir `techfix-static-v1` con el App Shell completo.
+4. **Cache Storage**: debe existir `techfix-static-v9` con el App Shell completo.
 5. Activar **Offline** en la pestaña **Network** y recargar: la aplicación debe abrir igual.
 
 ## Instalación en Android e iOS
@@ -107,7 +107,7 @@ El Service Worker administra tres contenedores versionados:
 
 | Contenedor | Contenido | Estrategia |
 | --- | --- | --- |
-| `techfix-static-v1` | App Shell: HTML, estilos, manifest, módulos JavaScript e iconos | Cache First |
+| `techfix-static-v9` | App Shell: HTML, estilos, manifest, módulos JavaScript e iconos | Cache First |
 | `techfix-catalogo-v1` | `api/catalogo.json`, `api/clientes.json`, `api/tecnicos.json` | Cache First con TTL |
 | `techfix-dynamic-v1` | `api/ordenes.json` | Network First con respaldo en caché |
 
@@ -169,16 +169,16 @@ Cada cambio de estatus devuelve la orden a la cola de sincronización (`estatusS
 
 ## Despliegue en GitHub Pages
 
-1. Subir el contenido del repositorio a la rama `main`.
+1. Subir el contenido del repositorio a la rama `prod`.
 2. En GitHub, entrar a **Settings** y luego a **Pages**.
-3. En *Source* elegir **Deploy from a branch**, seleccionar la rama `main` y la carpeta `/ (root)`.
+3. En *Source* elegir **Deploy from a branch**, seleccionar la rama `prod` y la carpeta `/ (root)`.
 4. Guardar y esperar un par de minutos a que GitHub publique la URL.
 5. Abrir la URL `https://usuario.github.io/TechFix/` en Chrome.
-6. En **Application** comprobar que el manifiesto no tenga advertencias, que el Service Worker esté activo con el *scope* del subdirectorio y que `techfix-static-v1` contenga el App Shell.
+6. En **Application** comprobar que el manifiesto no tenga advertencias, que el Service Worker esté activo con el *scope* del subdirectorio y que `techfix-static-v9` contenga el App Shell.
 7. Abrir la misma URL en el teléfono e instalarla.
 
-Para publicar una actualización de los archivos hay que subir el sufijo de las cachés en `sw.js` (por ejemplo de `-v1` a `-v2`). De lo contrario el navegador seguirá sirviendo la copia anterior.
+Para publicar una actualización de los archivos hay que subir el sufijo de las cachés en `sw.js` (por ejemplo de `-v9` a `-v10`). De lo contrario el navegador seguirá sirviendo la copia anterior.
 
 ## Créditos del equipo
 
-Integrantes: completar con los nombres del equipo al cerrar el proyecto.
+Integrantes: Juan José Díaz Barroso, Adrián Uxue Chávez Martínez, Elías Manuel Márquez Bailón y Leonardo Martínez Vázquez.

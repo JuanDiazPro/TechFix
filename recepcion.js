@@ -4,19 +4,6 @@ let clientesCache = [];
 
 const formatoMoneda = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
 
-function abrirFotoAmpliada(src) {
-  const visor = document.createElement('div');
-  visor.className = 'visor-foto';
-
-  const imagen = document.createElement('img');
-  imagen.src = src;
-  imagen.alt = 'Evidencia del equipo ampliada';
-
-  visor.appendChild(imagen);
-  visor.addEventListener('click', () => visor.remove());
-  document.body.appendChild(visor);
-}
-
 function mostrarMensaje(id, texto, esError) {
   const elemento = document.getElementById(id);
   if (!elemento) {
@@ -378,8 +365,6 @@ function crearElementoOrden(orden) {
       const miniatura = document.createElement('img');
       miniatura.src = src;
       miniatura.alt = 'Evidencia ' + (indice + 1) + ' del equipo ' + (equipo.numeroSerie || '');
-      miniatura.title = 'Toca para ampliar';
-      miniatura.addEventListener('click', () => abrirFotoAmpliada(src));
       galeria.appendChild(miniatura);
     });
 
