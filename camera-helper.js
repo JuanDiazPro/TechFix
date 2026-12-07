@@ -8,6 +8,25 @@ const CALIDAD_FOTO = 0.7;
 let streamActual = null;
 let modoCamaraActual = 'environment';
 let fotosEvidencia = [];
+let camaraAutorizada = false;
+
+function mostrarErrorCamara(texto) {
+  const mensaje = document.getElementById('mensaje-camara');
+  if (!mensaje) {
+    return;
+  }
+  mensaje.textContent = texto;
+  mensaje.classList.add('error');
+}
+
+function limpiarErrorCamara() {
+  const mensaje = document.getElementById('mensaje-camara');
+  if (!mensaje) {
+    return;
+  }
+  mensaje.textContent = '';
+  mensaje.classList.remove('error');
+}
 
 function detenerCamaraActiva() {
   if (streamActual) {
@@ -21,53 +40,90 @@ function detenerCamaraActiva() {
   }
 }
 
+function mensajePermisoDenegado() {
+  const esIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  if (esIOS) {
+    return 'El permiso de cámara está bloqueado. En iPhone: Ajustes → Safari → Cámara → Permitir. Si lo bloqueaste en la app instalada, quitá el icono de inicio, borrá los datos del sitio y volvé a agregarla.';
+  }
+  return 'El permiso de cámara está bloqueado. Habilitalo desde el candado de la barra de direcciones y volvé a intentar.';
+}
+
 function iniciarCamara(modo) {
   // Alternar de cámara exige parar los tracks previos: un track activo por dispositivo.
   detenerCamaraActiva();
-
-  const mensaje = document.getElementById('mensaje-camara');
-  if (mensaje) {
-    mensaje.textContent = '';
-  }
+  limpiarErrorCamara();
 
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    if (mensaje) {
-      mensaje.textContent = 'Este navegador no permite usar la cámara.';
-    }
+    mostrarErrorCamara('Este navegador no permite usar la cámara. Abrí la aplicación con HTTPS.');
     return Promise.reject(new Error('getUserMedia no disponible'));
+  }
+
+  const panel = document.getElementById('panel-camara');
+  const aviso = document.getElementById('aviso-camara');
+
+  // El panel debe estar visible antes de asignar el stream: iOS no reproduce
+  // el video si el elemento está oculto en ese momento.
+  if (aviso) {
+    aviso.hidden = true;
+  }
+  if (panel) {
+    panel.hidden = false;
   }
 
   return new Promise((resolve, reject) => {
     navigator.mediaDevices.getUserMedia({ video: { facingMode: modo }, audio: false })
       .then((stream) => {
         streamActual = stream;
+        camaraAutorizada = true;
+
         const visor = document.getElementById('visor-camara');
         if (visor) {
           visor.srcObject = stream;
+          const reproduccion = visor.play();
+          if (reproduccion && reproduccion.catch) {
+            reproduccion.catch(() => {});
+          }
         }
-        const panel = document.getElementById('panel-camara');
-        if (panel) {
-          panel.hidden = false;
-        }
-        const aviso = document.getElementById('aviso-camara');
-        if (aviso) {
-          aviso.hidden = true;
-        }
+
+        // En iOS el primer cuadro puede tardar; si nunca llega, se avisa.
+        setTimeout(() => {
+          const actual = document.getElementById('visor-camara');
+          if (streamActual && actual && actual.videoWidth === 0) {
+            mostrarErrorCamara('La cámara no entregó imagen. Cerrá otras aplicaciones que la estén usando y volvé a intentar.');
+          }
+        }, 2500);
+
         resolve(stream);
       })
       .catch((error) => {
-        let texto = 'No se pudo encender la cámara. Inténtalo de nuevo.';
+        camaraAutorizada = false;
+        if (panel) {
+          panel.hidden = true;
+        }
+        if (aviso) {
+          aviso.hidden = true;
+        }
+
+        let texto = 'No se pudo encender la cámara. Intentalo de nuevo.';
         if (error && error.name === 'NotAllowedError') {
-          texto = 'El permiso de cámara fue denegado. Habilítalo en los ajustes del navegador.';
+          texto = mensajePermisoDenegado();
         } else if (error && error.name === 'NotFoundError') {
           texto = 'No se encontró ninguna cámara en este dispositivo.';
+        } else if (error && (error.name === 'NotReadableError' || error.name === 'TrackStartError')) {
+          texto = 'La cámara está ocupada por otra aplicación. Cerrala e intentalo de nuevo.';
         }
-        if (mensaje) {
-          mensaje.textContent = texto;
-        }
+        mostrarErrorCamara(texto);
         reject(error);
       });
   });
+}
+
+function eliminarFoto(indice) {
+  if (indice < 0 || indice >= fotosEvidencia.length) {
+    return;
+  }
+  fotosEvidencia.splice(indice, 1);
+  pintarGaleria();
 }
 
 function pintarGaleria() {
@@ -84,11 +140,23 @@ function pintarGaleria() {
   }
   if (galeria) {
     galeria.innerHTML = '';
-    fotosEvidencia.forEach((foto) => {
+    fotosEvidencia.forEach((foto, indice) => {
+      const contenedor = document.createElement('div');
+      contenedor.className = 'miniatura';
+
       const miniatura = document.createElement('img');
       miniatura.src = foto.base64;
       miniatura.alt = 'Evidencia del equipo recibido';
-      galeria.appendChild(miniatura);
+
+      const borrar = document.createElement('button');
+      borrar.type = 'button';
+      borrar.className = 'btn-borrar-foto';
+      borrar.dataset.indice = String(indice);
+      borrar.setAttribute('aria-label', 'Eliminar esta foto');
+      borrar.textContent = '×';
+
+      contenedor.append(miniatura, borrar);
+      galeria.appendChild(contenedor);
     });
   }
   if (boton) {
@@ -106,8 +174,13 @@ function capturarFoto() {
       return;
     }
 
-    if (!streamActual || !visor || !canvas || visor.videoWidth === 0) {
+    if (!streamActual || !visor || !canvas) {
       reject(new Error('La cámara no está activa.'));
+      return;
+    }
+
+    if (visor.videoWidth === 0) {
+      reject(new Error('La cámara todavía no muestra imagen. Esperá un segundo y volvé a capturar.'));
       return;
     }
 
@@ -151,10 +224,11 @@ function limpiarEvidencia() {
   if (panel) {
     panel.hidden = true;
   }
-  const mensaje = document.getElementById('mensaje-camara');
-  if (mensaje) {
-    mensaje.textContent = '';
+  const aviso = document.getElementById('aviso-camara');
+  if (aviso) {
+    aviso.hidden = true;
   }
+  limpiarErrorCamara();
   pintarGaleria();
 }
 
@@ -163,11 +237,30 @@ document.addEventListener('DOMContentLoaded', () => {
     return;
   }
 
+  const galeria = document.getElementById('galeria-fotos');
+  if (galeria) {
+    galeria.addEventListener('click', (evento) => {
+      const boton = evento.target.closest('.btn-borrar-foto');
+      if (!boton) {
+        return;
+      }
+      eliminarFoto(Number(boton.dataset.indice));
+    });
+  }
+
   // Pre-permiso: el primer clic solo informa, nunca se pide acceso al cargar la página.
+  // Una vez que el usuario autorizó la cámara en esta sesión, los siguientes clics
+  // abren la cámara directamente.
   document.getElementById('btn-preparar-camara').addEventListener('click', () => {
     if (fotosEvidencia.length >= MAX_FOTOS_EVIDENCIA) {
       return;
     }
+
+    if (camaraAutorizada) {
+      iniciarCamara(modoCamaraActual).catch(() => {});
+      return;
+    }
+
     const aviso = document.getElementById('aviso-camara');
     if (aviso) {
       aviso.hidden = false;
@@ -187,7 +280,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('btn-capturar-foto').addEventListener('click', () => {
     capturarFoto().catch((error) => {
-      console.warn('[TechFix] No se pudo capturar la foto:', error.message);
+      mostrarErrorCamara(error.message);
     });
   });
 

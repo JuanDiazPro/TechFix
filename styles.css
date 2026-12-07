@@ -365,6 +365,33 @@ button:disabled {
   border: 1px solid var(--borde);
 }
 
+.galeria .miniatura {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+
+.btn-borrar-foto {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background: #b91c1c;
+  color: #ffffff;
+  font-size: 15px;
+  line-height: 18px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.btn-borrar-foto:hover {
+  background: #7f1d1d;
+}
+
 /* Cotización */
 
 .lista-servicios {

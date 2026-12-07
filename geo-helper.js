@@ -1,13 +1,15 @@
 // geo-helper.js - Geolocalización (Parte 3)
 // RN-03: comprobar la visita a domicilio y ofrecer plan B manual si el GPS falla.
 
+let geoAutorizada = false;
+
 function traducirErrorGeolocalizacion(error) {
   if (!error) {
     return 'No se pudo obtener la ubicación.';
   }
   switch (error.code) {
     case 1:
-      return 'El permiso de ubicación fue denegado en este dispositivo.';
+      return 'El permiso de ubicación está bloqueado. En iPhone: Ajustes → Safari → Ubicación → Permitir, o tocá «aA» en la barra de direcciones → Ajustes del sitio web → Ubicación → Permitir.';
     case 2:
       return 'La ubicación no está disponible en este momento.';
     case 3:
@@ -26,7 +28,7 @@ function obtenerUbicacionActual(opciones) {
 
     const configuracion = opciones || {
       enableHighAccuracy: true,
-      timeout: 8000,
+      timeout: 12000,
       maximumAge: 30000
     };
 
@@ -52,9 +54,14 @@ function consultarEstadoPermisoGeo() {
     return Promise.resolve('prompt');
   }
 
-  return navigator.permissions.query({ name: 'geolocation' })
-    .then((estado) => estado.state)
-    .catch(() => 'prompt');
+  // Safari puede lanzar el error de forma síncrona, no como promesa rechazada.
+  try {
+    return navigator.permissions.query({ name: 'geolocation' })
+      .then((estado) => estado.state)
+      .catch(() => 'prompt');
+  } catch (error) {
+    return Promise.resolve('prompt');
+  }
 }
 
 function calcularDistanciaMetros(lat1, lon1, lat2, lon2) {
@@ -126,6 +133,8 @@ function etiquetaPrecision(precisionMetros) {
 }
 
 function procesarUbicacionGPS(ubicacion) {
+  geoAutorizada = true;
+
   const campoLat = document.getElementById('geo-lat');
   const campoLng = document.getElementById('geo-lng');
   const campoPrecision = document.getElementById('geo-precision');
@@ -174,6 +183,14 @@ function procesarUbicacionGPS(ubicacion) {
   }
 }
 
+function manejarFalloGeo(error) {
+  abrirPlanBManual();
+  const resultado = document.getElementById('resultado-geo');
+  if (resultado) {
+    resultado.textContent = error.message + ' También podés capturar la calle y colonia de referencia.';
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   if (!document.getElementById('btn-preparar-geo')) {
     return;
@@ -188,19 +205,24 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Pre-permiso: se consulta el estado del permiso antes de llamar al GPS.
+  // Si ya se autorizó en esta sesión, se pide directamente.
   document.getElementById('btn-preparar-geo').addEventListener('click', () => {
+    if (geoAutorizada) {
+      obtenerUbicacionActual()
+        .then(procesarUbicacionGPS)
+        .catch(manejarFalloGeo);
+      return;
+    }
+
     consultarEstadoPermisoGeo().then((estado) => {
       if (estado === 'granted') {
         obtenerUbicacionActual()
           .then(procesarUbicacionGPS)
-          .catch((error) => {
-            console.warn('[TechFix] GPS no disponible:', error.message);
-            abrirPlanBManual();
-          });
+          .catch(manejarFalloGeo);
         return;
       }
       if (estado === 'denied') {
-        abrirPlanBManual();
+        manejarFalloGeo(new Error('El permiso de ubicación está bloqueado en este navegador.'));
         return;
       }
       const aviso = document.getElementById('aviso-geo');
@@ -217,14 +239,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     obtenerUbicacionActual()
       .then(procesarUbicacionGPS)
-      .catch((error) => {
-        console.warn('[TechFix] GPS no disponible:', error.message);
-        const resultado = document.getElementById('resultado-geo');
-        if (resultado) {
-          resultado.textContent = error.message;
-        }
-        abrirPlanBManual();
-      });
+      .catch(manejarFalloGeo);
   });
 
   document.getElementById('btn-saltar-geo').addEventListener('click', () => {
