@@ -129,11 +129,39 @@ Pendiente de documentar al integrar el módulo de sincronización.
 
 ## Reglas de negocio
 
-Pendiente de documentar al integrar el módulo de cotización.
+Las reglas se validan en la interfaz y, cuando aplica, también en la capa de datos.
+
+| Regla | Comportamiento |
+| --- | --- |
+| RN-01 Evidencia obligatoria | La orden no se guarda sin al menos una foto y la cámara no permite más de tres. |
+| RN-02 Compresión de evidencia | Cada foto se dibuja en un `<canvas>` de 800 px de ancho máximo y se exporta como JPEG con calidad 0.7 antes de guardarse en IndexedDB. |
+| RN-03 Ubicación de la visita | Con recepción a domicilio se exige ubicación por GPS o referencia manual. Si el GPS tiene precisión de 50 m o mejor y la distancia al domicilio supera 200 m, se muestra una alerta y se exige una nota aclaratoria. |
+| RN-04 Reingreso por garantía | Al capturar el número de serie se consulta la bitácora. Si existe una entrega de la misma serie en los últimos 30 días, la orden se marca como garantía, se muestra el folio previo y la mano de obra se cobra en $0.00; solo se suman las refacciones. |
+| RN-05 Totales, anticipo y saldo | Los precios salen del catálogo y no se editan a mano. Si el total supera $1,500 y la orden no es garantía, se exige un anticipo mínimo del 30 % y el botón de guardar permanece deshabilitado hasta cubrirlo. El saldo pendiente es el total menos el anticipo. |
+| RN-06 Entrega de la orden | Solo se puede entregar una orden reparada que tenga la prueba funcional registrada y el saldo pendiente en cero. |
+| RN-07 Protección de datos sincronizados | Cuando una orden ya se envió al servidor, `actualizarOrden` solo permite cambiar estatus, sincronización, prueba funcional, pagos, fecha de entrega e historial. El equipo, las fotos, el cliente y la ubicación quedan bloqueados. |
+
+El flujo de estatus es estricto: `recibido → diagnostico → reparado → entregado`. Cualquier salto se rechaza desde la bandeja de órdenes.
 
 ## Panel de taller
 
-Pendiente de documentar al integrar el módulo de métricas.
+La vista Panel se calcula con las órdenes guardadas en `outbox_ordenes`:
+
+- **Órdenes totales**: todas las órdenes del dispositivo, incluidas las importadas del historial.
+- **Pendientes de sincronizar**: órdenes con `estatusSync: 'pendiente'`.
+- **En garantía**: órdenes marcadas con `esGarantia: true`.
+- **Promedio de atención**: promedio en horas entre `fechaRecepcion` y `fechaEntrega` de las órdenes entregadas.
+- **Fallas más frecuentes**: agrupación de `equipo.fallaReportada` en minúsculas; se muestran las cinco fallas con más casos.
+
+Al abrir la aplicación se importa `api/ordenes.json` como historial de demostración: cada registro se guarda como orden entregada y sincronizada, con su evento de entrega en la bitácora. Esa importación es idempotente (no duplica folios) y sirve para que la detección de garantía de RN-04 tenga datos desde el primer uso. El botón **Actualizar** vuelve a calcular las métricas; el botón **Purgar sincronizadas** de la vista Órdenes no borra el historial de forma permanente, porque se vuelve a importar al recargar si existe red o copia en caché.
+
+Las acciones de taller se ejecutan desde la bandeja de órdenes por delegación de eventos:
+
+- **Diagnóstico**, **Reparado** y **Entregar** cambian el estatus validando la secuencia y, para la entrega, RN-06.
+- **Prueba funcional** alterna la bandera `pruebaFuncional`.
+- **Liquidar** simula el pago: deja `anticipoPagado` igual al total y el saldo en cero.
+
+Cada cambio de estatus devuelve la orden a la cola de sincronización (`estatusSync: 'pendiente'`), registra el evento en `bitacora_taller` y notifica al Service Worker para reenviarla sin tocar los datos de recepción.
 
 ## Despliegue en GitHub Pages
 
