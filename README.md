@@ -181,4 +181,7 @@ Para publicar una actualización de los archivos hay que subir el sufijo de las 
 
 ## Créditos del equipo
 
-Integrantes: Juan José Díaz Barroso, Adrián Uxue Chávez Martínez, Elías Manuel Márquez Bailón y Leonardo Martínez Vázquez.
+- Juan José Díaz Barroso
+- Adrián Uxue Chávez Martínez
+- Elías Manuel Márquez Bailón
+- Leonardo Martínez Vázquez
