@@ -42,7 +42,7 @@ function crearOrdenHistorial(registro) {
     pruebaFuncional: true,
     estatusReparacion: 'entregado',
     geolocalizacionRecepcion: null,
-    alertaUbicacion: false,
+    ubicacionDiscrepante: false,
     estatusSync: 'sincronizado',
     fechaEntrega: fechaEntrega,
     historialEstatus: [

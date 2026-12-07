@@ -141,6 +141,10 @@ function validarFormulario(fotos) {
     return 'Agrega al menos una foto del equipo';
   }
 
+  if (fotos.length > MAX_FOTOS_EVIDENCIA) {
+    return 'Solo se permiten ' + MAX_FOTOS_EVIDENCIA + ' fotos como evidencia del equipo.';
+  }
+
   if (document.getElementById('es-domicilio').checked) {
     const metodo = valorCampo('geo-metodo');
     if (metodo === '') {
@@ -203,7 +207,7 @@ function construirOrden(fotos) {
       referencia: valorCampo('geo-referencia'),
       nota: valorCampo('geo-nota')
     } : null,
-    alertaUbicacion: valorCampo('geo-alerta') === 'true',
+    ubicacionDiscrepante: valorCampo('geo-alerta') === 'true',
     estatusSync: 'pendiente',
     fechaEntrega: null,
     historialEstatus: [{ estatus: 'recibido', fecha: ahora }]
@@ -221,31 +225,36 @@ function manejarEnvioOrden(evento) {
     fotos = [];
   }
 
-  const error = validarFormulario(fotos);
-  if (error) {
-    mostrarMensaje('mensaje-formulario', error, true);
-    return;
-  }
-
-  const orden = construirOrden(fotos);
-
-  guardarRegistro('bitacora_taller', {
-    folioOrden: orden.folioOrden,
-    numeroSerie: orden.equipo.numeroSerie,
-    tipoEvento: 'recepcion',
-    estatusReparacion: 'recibido',
-    fecha: orden.fechaRecepcion,
-    nota: ''
-  })
-    .then(() => enviarOrden(orden))
+  // RN-04: la garantía se vuelve a consultar antes de generar el folio, porque el
+  // formulario puede enviarse sin salir del campo de número de serie (con Enter).
+  detectarGarantia(valorCampo('numero-serie'))
     .then(() => {
-      limpiarEvidencia();
-      limpiarGeo();
-      reiniciarCotizador();
-      form.reset();
-      mostrarDatosCliente();
-      renderizarOrdenes();
-      mostrarMensaje('mensaje-formulario', 'Orden ' + orden.folioOrden + ' guardada.', false);
+      const error = validarFormulario(fotos);
+      if (error) {
+        mostrarMensaje('mensaje-formulario', error, true);
+        return null;
+      }
+
+      const orden = construirOrden(fotos);
+
+      return guardarRegistro('bitacora_taller', {
+        folioOrden: orden.folioOrden,
+        numeroSerie: orden.equipo.numeroSerie,
+        tipoEvento: 'recepcion',
+        estatusReparacion: 'recibido',
+        fecha: orden.fechaRecepcion,
+        nota: ''
+      })
+        .then(() => enviarOrden(orden))
+        .then(() => {
+          limpiarEvidencia();
+          limpiarGeo();
+          reiniciarCotizador();
+          form.reset();
+          mostrarDatosCliente();
+          renderizarOrdenes();
+          mostrarMensaje('mensaje-formulario', 'Orden ' + orden.folioOrden + ' guardada.', false);
+        });
     })
     .catch((errorGuardado) => {
       console.error('[TechFix] No se pudo guardar la orden:', errorGuardado);
