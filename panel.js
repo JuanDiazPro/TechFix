@@ -178,7 +178,11 @@ function registrarPruebaFuncional(folioOrden) {
 
       const nuevoValor = !orden.pruebaFuncional;
 
-      return actualizarOrden(folioOrden, { pruebaFuncional: nuevoValor })
+      return actualizarOrden(folioOrden, {
+        pruebaFuncional: nuevoValor,
+        estatusSync: 'pendiente'
+      })
+        .then(() => registrarSyncOrdenes())
         .then(() => {
           mostrarMensajeTaller('mensaje-ordenes',
             'Prueba funcional ' + (nuevoValor ? 'registrada' : 'retirada') + ' en ' + folioOrden + '.', false);
@@ -201,8 +205,10 @@ function liquidarOrden(folioOrden) {
 
       return actualizarOrden(folioOrden, {
         anticipoPagado: orden.costoTotal,
-        saldoPendiente: 0
+        saldoPendiente: 0,
+        estatusSync: 'pendiente'
       })
+        .then(() => registrarSyncOrdenes())
         .then(() => {
           mostrarMensajeTaller('mensaje-ordenes', 'Orden ' + folioOrden + ' liquidada.', false);
           return Promise.all([renderizarOrdenes(), renderizarPanel()]);

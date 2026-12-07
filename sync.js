@@ -4,7 +4,12 @@
 const TAG_SYNC_ORDENES = 'techfix-sync-ordenes';
 
 function registrarSyncOrdenes() {
+  // Sin Background Sync (Safari/iOS) no hay evento que despierte al Service Worker:
+  // si hay red, se envía en el momento. Si no, el evento online hará el barrido.
   if (!('serviceWorker' in navigator) || !('SyncManager' in window)) {
+    if (navigator.onLine) {
+      return sincronizarPendientesManual();
+    }
     return Promise.resolve();
   }
 
