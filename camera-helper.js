@@ -77,7 +77,7 @@ function pintarGaleria() {
   const campo = document.getElementById('fotos-evidencia');
 
   if (campo) {
-    campo.value = JSON.stringify(fotosEvidencia);
+    campo.value = JSON.stringify(fotosEvidencia.map((foto) => foto.base64));
   }
   if (contador) {
     contador.textContent = fotosEvidencia.length + ' de ' + MAX_FOTOS_EVIDENCIA + ' fotos';
@@ -101,6 +101,11 @@ function capturarFoto() {
     const visor = document.getElementById('visor-camara');
     const canvas = document.getElementById('canvas-foto');
 
+    if (fotosEvidencia.length >= MAX_FOTOS_EVIDENCIA) {
+      reject(new Error('Ya se registraron las ' + MAX_FOTOS_EVIDENCIA + ' fotos permitidas.'));
+      return;
+    }
+
     if (!streamActual || !visor || !canvas || visor.videoWidth === 0) {
       reject(new Error('La cámara no está activa.'));
       return;
@@ -114,6 +119,11 @@ function capturarFoto() {
     const base64 = canvas.toDataURL('image/jpeg', CALIDAD_FOTO);
     // El LED se apaga en cuanto se capturó la evidencia: la cámara no queda encendida en fondo.
     detenerCamaraActiva();
+
+    const panel = document.getElementById('panel-camara');
+    if (panel) {
+      panel.hidden = true;
+    }
 
     const foto = {
       base64: base64,
@@ -130,7 +140,7 @@ function capturarFoto() {
 }
 
 function obtenerFotosEvidencia() {
-  return fotosEvidencia.slice();
+  return fotosEvidencia.map((foto) => foto.base64);
 }
 
 function limpiarEvidencia() {
@@ -165,7 +175,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   document.getElementById('btn-confirmar-camara').addEventListener('click', () => {
-    iniciarCamara(modoCamaraActual);
+    iniciarCamara(modoCamaraActual).catch(() => {});
   });
 
   document.getElementById('btn-cancelar-camara').addEventListener('click', () => {
@@ -183,7 +193,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('btn-alternar-camara').addEventListener('click', () => {
     modoCamaraActual = modoCamaraActual === 'environment' ? 'user' : 'environment';
-    iniciarCamara(modoCamaraActual);
+    iniciarCamara(modoCamaraActual).catch(() => {});
   });
 
   document.getElementById('btn-apagar-camara').addEventListener('click', () => {

@@ -119,6 +119,22 @@ main {
   background: #991b1b;
 }
 
+.badge.estatus-recibido {
+  background: #475569;
+}
+
+.badge.estatus-diagnostico {
+  background: #1d4ed8;
+}
+
+.badge.estatus-reparado {
+  background: #7c3aed;
+}
+
+.badge.estatus-entregado {
+  background: #166534;
+}
+
 /* Pestañas */
 
 .tabs {

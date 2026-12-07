@@ -92,6 +92,14 @@ function limpiarGeo() {
   if (panelManual) {
     panelManual.hidden = true;
   }
+  const esDomicilio = document.getElementById('es-domicilio');
+  if (esDomicilio) {
+    esDomicilio.checked = false;
+  }
+  const bloque = document.getElementById('bloque-domicilio');
+  if (bloque) {
+    bloque.hidden = true;
+  }
 }
 
 function abrirPlanBManual() {

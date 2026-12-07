@@ -11,7 +11,7 @@ function mostrarMensaje(id, texto, esError) {
   }
   elemento.textContent = texto;
   elemento.classList.toggle('error', Boolean(esError));
-  elemento.classList.toggle('exito', !esError && texto !== '');
+  elemento.classList.toggle('ok', !esError && texto !== '');
 }
 
 function valorCampo(id) {
