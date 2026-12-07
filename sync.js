@@ -74,4 +74,10 @@ document.addEventListener('DOMContentLoaded', () => {
       sincronizarPendientesManual();
     }
   });
+
+  // En Safari/iOS, abrir la app cuando ya hay red no dispara el evento 'online',
+  // así que se intenta un barrido al iniciar.
+  if (!('SyncManager' in window)) {
+    sincronizarPendientesManual();
+  }
 });
