@@ -8,6 +8,51 @@ const formatoMonedaCotizador = new Intl.NumberFormat('es-MX', {
 const DIAS_GARANTIA_COTIZADOR = 30;
 const MS_DIA_COTIZADOR = 24 * 60 * 60 * 1000;
 
+let equipoAutocompletado = null;
+
+function completarEquipoDesdeGarantia(equipo) {
+  const valores = {
+    'tipo-equipo': equipo.tipoEquipo || '',
+    'marca': equipo.marca || '',
+    'modelo': equipo.modelo || '',
+    'falla-reportada': equipo.fallaReportada || '',
+    'condicion-estetica': equipo.condicionEstetica || ''
+  };
+  const aplicados = {};
+
+  Object.keys(valores).forEach((id) => {
+    const campo = document.getElementById(id);
+    if (!campo) {
+      return;
+    }
+
+    const valorPrevio = equipoAutocompletado ? equipoAutocompletado[id] : '';
+    // No pisa lo que el técnico ya escribió: completa campos vacíos o que
+    // todavía conservan el valor autocompletado en una garantía anterior.
+    if (campo.value === '' || campo.value === valorPrevio) {
+      campo.value = valores[id];
+      aplicados[id] = valores[id];
+    }
+  });
+
+  equipoAutocompletado = aplicados;
+}
+
+function limpiarEquipoAutocompletado() {
+  if (!equipoAutocompletado) {
+    return;
+  }
+
+  Object.keys(equipoAutocompletado).forEach((id) => {
+    const campo = document.getElementById(id);
+    if (campo && campo.value === equipoAutocompletado[id]) {
+      campo.value = '';
+    }
+  });
+
+  equipoAutocompletado = null;
+}
+
 function pintarServicios(servicios) {
   const contenedor = document.getElementById('lista-servicios');
   if (!contenedor) {
@@ -166,6 +211,7 @@ function detectarGarantia(numeroSerie) {
 
   if (serie === '') {
     escribirValorCotizador('es-garantia', 'false');
+    limpiarEquipoAutocompletado();
     ocultarAvisoGarantia();
     calcularTotales();
     return Promise.resolve({ esGarantia: false, folioPrevio: null, dias: 0 });
@@ -181,6 +227,7 @@ function detectarGarantia(numeroSerie) {
 
       if (candidatos.length === 0) {
         escribirValorCotizador('es-garantia', 'false');
+        limpiarEquipoAutocompletado();
         ocultarAvisoGarantia();
         calcularTotales();
         return { esGarantia: false, folioPrevio: null, dias: 0 };
@@ -190,20 +237,29 @@ function detectarGarantia(numeroSerie) {
       const dias = Math.floor((hoy - reciente.fecha) / MS_DIA_COTIZADOR);
       escribirValorCotizador('es-garantia', 'true');
 
-      const aviso = document.getElementById('aviso-garantia');
-      if (aviso) {
-        aviso.textContent = 'Garantía vigente: el folio ' + reciente.folioOrden +
-          ' se entregó hace ' + dias + (dias === 1 ? ' día' : ' días') +
-          '. La mano de obra no se cobra.';
-        aviso.hidden = false;
-      }
+      return obtenerPorId('outbox_ordenes', reciente.folioOrden)
+        .catch(() => null)
+        .then((ordenPrevia) => {
+          if (ordenPrevia && ordenPrevia.equipo) {
+            completarEquipoDesdeGarantia(ordenPrevia.equipo);
+          }
 
-      calcularTotales();
-      return { esGarantia: true, folioPrevio: reciente.folioOrden, dias: dias };
+          const aviso = document.getElementById('aviso-garantia');
+          if (aviso) {
+            aviso.textContent = 'Garantía vigente: el folio ' + reciente.folioOrden +
+              ' se entregó hace ' + dias + (dias === 1 ? ' día' : ' días') +
+              '. La mano de obra no se cobra. Se completaron los datos del equipo: revisalos antes de guardar.';
+            aviso.hidden = false;
+          }
+
+          calcularTotales();
+          return { esGarantia: true, folioPrevio: reciente.folioOrden, dias: dias };
+        });
     })
     .catch((error) => {
       console.warn('[TechFix] No se pudo consultar la garantía:', error.message);
       escribirValorCotizador('es-garantia', 'false');
+      limpiarEquipoAutocompletado();
       ocultarAvisoGarantia();
       calcularTotales();
       return { esGarantia: false, folioPrevio: null, dias: 0 };
@@ -211,6 +267,8 @@ function detectarGarantia(numeroSerie) {
 }
 
 function reiniciarCotizador() {
+  limpiarEquipoAutocompletado();
+
   document.querySelectorAll('.check-servicio').forEach((check) => {
     check.checked = false;
   });

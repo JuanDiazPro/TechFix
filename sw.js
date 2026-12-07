@@ -2,7 +2,7 @@
 
 importScripts('./db-helper.js');
 
-const CACHE_STATIC_NAME = 'techfix-static-v7';
+const CACHE_STATIC_NAME = 'techfix-static-v8';
 const CACHE_CATALOGO_NAME = 'techfix-catalogo-v2';
 const CACHE_DYNAMIC_NAME = 'techfix-dynamic-v1';
 const DYNAMIC_LIMIT = 25;
