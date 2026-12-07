@@ -1,5 +1,5 @@
 [
   { "idCliente": 1, "nombreCompleto": "María López", "telefono": "5512345678", "direccion": "Av. Juárez 123, Col. Centro, CDMX", "latitudDomicilio": 19.4326, "longitudDomicilio": -99.1332, "clienteFrecuente": true },
-  { "idCliente": 2, "nombreCompleto": "Narváez", "telefono": "7771234567", "direccion": "Avenida Universidad Tecnológica 1, Palo Escrito, 62765 Emiliano Zapata, Mor.", "latitudDomicilio": 18.8456484, "longitudDomicilio": -99.1958188, "clienteFrecuente": true },
+  { "idCliente": 2, "nombreCompleto": "Narváez", "telefono": "7771234567", "direccion": "Avenida Universidad Tecnológica 1, Palo Escrito, 62765 Emiliano Zapata, Mor.", "latitudDomicilio": 18.849314, "longitudDomicilio": -99.201340, "clienteFrecuente": true },
   { "idCliente": 3, "nombreCompleto": "Juan", "telefono": "7779876543", "direccion": "Punto de prueba (18.874278, -99.225576)", "latitudDomicilio": 18.874278, "longitudDomicilio": -99.225576, "clienteFrecuente": false }
 ]

@@ -2,8 +2,8 @@
 
 importScripts('./db-helper.js');
 
-const CACHE_STATIC_NAME = 'techfix-static-v10';
-const CACHE_CATALOGO_NAME = 'techfix-catalogo-v2';
+const CACHE_STATIC_NAME = 'techfix-static-v11';
+const CACHE_CATALOGO_NAME = 'techfix-catalogo-v3';
 const CACHE_DYNAMIC_NAME = 'techfix-dynamic-v1';
 const DYNAMIC_LIMIT = 25;
 const TTL_CATALOGO = 12 * 60 * 60;
