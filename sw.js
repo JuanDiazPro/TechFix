@@ -2,7 +2,7 @@
 
 importScripts('./db-helper.js');
 
-const CACHE_STATIC_NAME = 'techfix-static-v9';
+const CACHE_STATIC_NAME = 'techfix-static-v10';
 const CACHE_CATALOGO_NAME = 'techfix-catalogo-v2';
 const CACHE_DYNAMIC_NAME = 'techfix-dynamic-v1';
 const DYNAMIC_LIMIT = 25;
@@ -24,7 +24,8 @@ const STATIC_FILES = [
   './panel.js',
   './app.js',
   './icons/icon-192.png',
-  './icons/icon-512.png'
+  './icons/icon-512.png',
+  './icons/apple-touch-icon-180.png'
 ];
 
 self.addEventListener('install', (event) => {
