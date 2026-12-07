@@ -125,7 +125,11 @@ Para comprobar la expiración del TTL durante una demostración se puede bajar `
 
 ## Sincronización en segundo plano
 
-Pendiente de documentar al integrar el módulo de sincronización.
+Cuando una orden no puede enviarse, se guarda en `outbox_ordenes` con `estatusSync: 'pendiente'` y se registra la etiqueta `techfix-sync-ordenes` en el Service Worker mediante la Background Sync API. El navegador despierta al Service Worker cuando detecta conectividad, incluso con la pestaña cerrada: `sincronizarOrdenesSW()` lee las órdenes pendientes, las envía con `fetch` y las marca como `sincronizado` con una transacción de IndexedDB. Al terminar, `postMessage` avisa a las pestañas abiertas y la bandeja se repinta sin recargar.
+
+En Safari/iOS no existe `SyncManager`. Allí el respaldo es el evento `online` y un barrido al abrir la aplicación. El listener de `online` está condicionado con `!('SyncManager' in window)` para que en Chrome no se dupliquen envíos: si ambos hilos leyeran la cola al mismo tiempo, la misma orden se enviaría dos veces. Si el cambio de estatus ocurre con la aplicación ya conectada, el envío se intenta en ese momento.
+
+Los cambios de estatus, la prueba funcional y la liquidación vuelven a marcar la orden como `pendiente` y se encolan como una nueva transacción. Los datos de recepción (fotos, número de serie y coordenadas) siguen bloqueados por la regla RN-07.
 
 ## Reglas de negocio
 
