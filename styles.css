@@ -392,6 +392,35 @@ button:disabled {
   background: #7f1d1d;
 }
 
+.galeria-orden {
+  gap: 6px;
+  margin: 8px 0 4px;
+}
+
+.galeria-orden img {
+  width: 64px;
+  height: 64px;
+  cursor: zoom-in;
+}
+
+.visor-foto {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.92);
+  cursor: zoom-out;
+}
+
+.visor-foto img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 8px;
+}
+
 /* Cotización */
 
 .lista-servicios {

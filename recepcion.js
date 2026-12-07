@@ -4,6 +4,19 @@ let clientesCache = [];
 
 const formatoMoneda = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
 
+function abrirFotoAmpliada(src) {
+  const visor = document.createElement('div');
+  visor.className = 'visor-foto';
+
+  const imagen = document.createElement('img');
+  imagen.src = src;
+  imagen.alt = 'Evidencia del equipo ampliada';
+
+  visor.appendChild(imagen);
+  visor.addEventListener('click', () => visor.remove());
+  document.body.appendChild(visor);
+}
+
 function mostrarMensaje(id, texto, esError) {
   const elemento = document.getElementById(id);
   if (!elemento) {
@@ -349,6 +362,31 @@ function crearElementoOrden(orden) {
     }
     li.appendChild(p);
   });
+
+  const fotos = equipo.fotosEvidenciaBase64 || [];
+  if (fotos.length > 0) {
+    const galeria = document.createElement('div');
+    galeria.className = 'galeria galeria-orden';
+
+    fotos.forEach((foto, indice) => {
+      // Las órdenes viejas guardaban objetos con metadatos en lugar del data URL.
+      const src = typeof foto === 'string' ? foto : (foto && foto.base64);
+      if (!src) {
+        return;
+      }
+
+      const miniatura = document.createElement('img');
+      miniatura.src = src;
+      miniatura.alt = 'Evidencia ' + (indice + 1) + ' del equipo ' + (equipo.numeroSerie || '');
+      miniatura.title = 'Toca para ampliar';
+      miniatura.addEventListener('click', () => abrirFotoAmpliada(src));
+      galeria.appendChild(miniatura);
+    });
+
+    if (galeria.children.length > 0) {
+      li.appendChild(galeria);
+    }
+  }
 
   const acciones = document.createElement('div');
   acciones.className = 'orden-acciones';
